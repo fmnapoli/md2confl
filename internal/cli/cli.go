@@ -70,6 +70,7 @@ type appEnv struct {
 	serverMode    bool
 	approve       bool
 	embedVideo    bool
+	stripTitle    bool
 	config        *Config
 	docResults    map[string]*docPublishResult // abs input path → result
 	docResultsMu  *sync.Mutex
@@ -233,6 +234,7 @@ func (app *appEnv) registerFlags(fs *flag.FlagSet) {
 	fs.StringVar(&app.userAgent, "user-agent", "", "Custom User-Agent header for HTTP requests (e.g., for Cloudflare bypass)")
 	fs.BoolVar(&app.serverMode, "server", false, "Use Confluence Server/Data Center API (REST API v1 + Storage Format)")
 	fs.BoolVar(&app.approve, "approve", false, "Auto-approve page after publish (Comala Workflows)")
+	fs.BoolVar(&app.stripTitle, "strip-title", false, "Server/DC: drop the first H1 from the page body when it repeats the page title")
 	fs.BoolVar(&app.embedVideo, "embed-video", false, "Server/DC: embed a paragraph holding only a Google Drive or YouTube link as a video player (needs the html macro)")
 }
 
@@ -399,8 +401,13 @@ func (app *appEnv) runFile(path string) error {
 }
 
 // storageOptions monta as opções do Storage Format a partir das flags e do config.
-func (app *appEnv) storageOptions() parser.StorageOptions {
-	return parser.StorageOptions{EmbedVideo: app.embedVideo}
+// title é o título com que a página vai ser publicada.
+func (app *appEnv) storageOptions(title string) parser.StorageOptions {
+	opts := parser.StorageOptions{EmbedVideo: app.embedVideo}
+	if app.stripTitle {
+		opts.OmitHeading = title
+	}
+	return opts
 }
 
 // runFileServer processa um arquivo Markdown para Confluence Server/DC.
@@ -414,7 +421,7 @@ func (app *appEnv) runFileServer(path string, source []byte) error {
 		app.logger.Info("Rendered mermaid diagrams", "count", len(svgPaths))
 	}
 
-	storageHTML, err := parser.ConvertToStorageFormatWithOptions(modifiedSource, app.storageOptions())
+	storageHTML, err := parser.ConvertToStorageFormatWithOptions(modifiedSource, app.storageOptions(deriveTitle(app.title, path, source)))
 	if err != nil {
 		return fmt.Errorf("converting %q to storage format: %w", path, err)
 	}

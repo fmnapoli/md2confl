@@ -325,7 +325,7 @@ func TestApplyConfig_EmbedVideo(t *testing.T) {
 
 	app := &appEnv{config: &Config{EmbedVideo: &on}}
 	app.applyConfig(map[string]bool{})
-	if !app.embedVideo || !app.storageOptions().EmbedVideo {
+	if !app.embedVideo || !app.storageOptions("t").EmbedVideo {
 		t.Error("embed-video: true no config deveria ligar a opção")
 	}
 
@@ -340,5 +340,20 @@ func TestApplyConfig_EmbedVideo(t *testing.T) {
 	app.applyConfig(map[string]bool{})
 	if app.embedVideo {
 		t.Error("sem embed-video no config, a opção fica desligada")
+	}
+}
+
+func TestApplyConfig_StripTitle(t *testing.T) {
+	on := true
+	app := &appEnv{config: &Config{StripTitle: &on}}
+	app.applyConfig(map[string]bool{})
+	if got := app.storageOptions("Título").OmitHeading; got != "Título" {
+		t.Errorf("strip-title: true devia passar o título adiante, veio %q", got)
+	}
+
+	app = &appEnv{config: &Config{}}
+	app.applyConfig(map[string]bool{})
+	if got := app.storageOptions("Título").OmitHeading; got != "" {
+		t.Errorf("sem strip-title nada sai, veio %q", got)
 	}
 }

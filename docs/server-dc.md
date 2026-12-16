@@ -258,6 +258,10 @@ Requisitos:
 
 > **Nota:** `--embed-video` só vale com `--server`. No Cloud o link fica como está.
 
+## Título sem repetição
+
+O título da página sai do primeiro `# H1` do Markdown, e o Confluence já o mostra no topo; com o H1 também no corpo, o título aparece duas vezes. Com `--strip-title` (ou `strip-title: true`), o md2confl tira do corpo o **primeiro** H1 quando o texto dele é igual ao título da página. Se o título vem de `title:` no config e é diferente do H1, o H1 fica.
+
 ## Flags adicionais
 
 | Flag | Tipo | Descrição |
@@ -265,4 +269,5 @@ Requisitos:
 | `--server` | `bool` | Usar Confluence Server/Data Center (REST API v1 + Storage Format) |
 | `--approve` | `bool` | Auto-approve após publish via Comala Document Management API. Se o workflow não estiver configurado (404), é silenciosamente ignorado. |
 | `--user-agent` | `string` | Custom User-Agent header para requisições HTTP |
+| `--strip-title` | `bool` | Tira do corpo o primeiro H1 quando ele repete o título da página. Ver [Título sem repetição](#título-sem-repetição). |
 | `--embed-video` | `bool` | Parágrafo com só um link do Google Drive ou do YouTube vira player (macro `html`). Ver [Vídeos embutidos](#vídeos-embutidos). |

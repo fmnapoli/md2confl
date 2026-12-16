@@ -30,6 +30,11 @@ type StorageOptions struct {
 	// macro html habilitada no Confluence: sem ela, o leitor vê um erro de
 	// macro no lugar do player.
 	EmbedVideo bool
+
+	// OmitHeading tira do corpo o primeiro H1 cujo texto é igual a este
+	// valor — normalmente o título da página, que o Confluence já mostra no
+	// topo. Vazio não tira nada.
+	OmitHeading string
 }
 
 // ConvertToStorageFormat converte Markdown para Confluence Storage Format (XHTML).
@@ -76,6 +81,10 @@ func ConvertToStorageFormatWithOptions(source []byte, opts StorageOptions) (stri
 
 	if opts.EmbedVideo {
 		result = embedVideoLinks(result)
+	}
+
+	if opts.OmitHeading != "" {
+		result = omitHeading(result, opts.OmitHeading)
 	}
 
 	return result, nil
