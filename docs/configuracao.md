@@ -19,6 +19,8 @@ write-marker: true
 # Server/DC (opcionais — omitir para Cloud)
 # server: true              # usar REST API v1 + Storage Format
 # approve: true             # auto-approve via Comala Workflows
+# embed-video: true         # link de vídeo sozinho no parágrafo vira player
+# strip-title: true         # tira do corpo o H1 que repete o título da página
 # user-agent: meu-bot       # custom User-Agent header
 
 # Documentos — cada entry mapeia input → destino

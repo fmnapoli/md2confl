@@ -27,6 +27,8 @@ type Config struct {
 	UserAgent   string      `yaml:"user-agent"`
 	Server      *bool       `yaml:"server"`
 	Approve     *bool       `yaml:"approve"`
+	EmbedVideo  *bool       `yaml:"embed-video"`
+	StripTitle  *bool       `yaml:"strip-title"`
 	Documents   []DocConfig `yaml:"documents"`
 }
 
@@ -132,6 +134,12 @@ func (app *appEnv) applyConfig(explicitFlags map[string]bool) {
 	}
 	if !explicitFlags["approve"] && cfg.Approve != nil {
 		app.approve = *cfg.Approve
+	}
+	if !explicitFlags["embed-video"] && cfg.EmbedVideo != nil {
+		app.embedVideo = *cfg.EmbedVideo
+	}
+	if !explicitFlags["strip-title"] && cfg.StripTitle != nil {
+		app.stripTitle = *cfg.StripTitle
 	}
 }
 

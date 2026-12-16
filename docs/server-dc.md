@@ -234,6 +234,36 @@ approve: true
 
 > **Nota:** `--approve` requer `--server`. Não se aplica ao Confluence Cloud.
 
+## Vídeos embutidos
+
+Com `--embed-video` (ou `embed-video: true` no `.md2confl.yml`), um parágrafo que contém **só** um link de vídeo vira um player na página:
+
+```markdown
+[Vídeo: configuração inicial (1:12)](https://drive.google.com/file/d/<id>/view)
+```
+
+O md2confl põe antes do parágrafo uma macro `html` com um `<iframe>` e mantém o link logo abaixo, como legenda e alternativa. No GitHub o Markdown continua sendo um link comum.
+
+Numa página com vídeo, cada trecho entre dois headings vira duas colunas (macros `section` e `column`, nativas do Confluence): o texto à esquerda (65%) e os players daquele trecho, cada um com a legenda, à direita (35%). O heading fica acima das colunas. Trecho sem vídeo também vai para a coluna da esquerda, para o texto ter a mesma largura na página toda. Trecho só com vídeo fica com o player na largura do bloco (até 640 px, em 16:9). Página sem vídeo não muda. Para cada vídeo ficar ao lado do seu texto, dê a cada assunto o seu heading.
+
+| Link | Player |
+|------|--------|
+| `https://drive.google.com/file/d/<id>/...` | `https://drive.google.com/file/d/<id>/preview` |
+| `https://www.youtube.com/watch?v=<id>`, `https://youtu.be/<id>` | `https://www.youtube.com/embed/<id>` |
+
+Link no meio de uma frase, em item de lista ou em tabela não é convertido.
+
+Requisitos:
+
+- A macro `html` precisa estar habilitada no Confluence. Sem ela, o leitor vê um erro de macro no lugar do player.
+- O player do Drive respeita o compartilhamento do arquivo: só toca para quem consegue abrir o vídeo no Drive, logado na conta Google do navegador.
+
+> **Nota:** `--embed-video` só vale com `--server`. No Cloud o link fica como está.
+
+## Título sem repetição
+
+O título da página sai do primeiro `# H1` do Markdown, e o Confluence já o mostra no topo; com o H1 também no corpo, o título aparece duas vezes. Com `--strip-title` (ou `strip-title: true`), o md2confl tira do corpo o **primeiro** H1 quando o texto dele é igual ao título da página. Se o título vem de `title:` no config e é diferente do H1, o H1 fica.
+
 ## Flags adicionais
 
 | Flag | Tipo | Descrição |
@@ -241,3 +271,5 @@ approve: true
 | `--server` | `bool` | Usar Confluence Server/Data Center (REST API v1 + Storage Format) |
 | `--approve` | `bool` | Auto-approve após publish via Comala Document Management API. Se o workflow não estiver configurado (404), é silenciosamente ignorado. |
 | `--user-agent` | `string` | Custom User-Agent header para requisições HTTP |
+| `--strip-title` | `bool` | Tira do corpo o primeiro H1 quando ele repete o título da página. Ver [Título sem repetição](#título-sem-repetição). |
+| `--embed-video` | `bool` | Parágrafo com só um link do Google Drive ou do YouTube vira player (macro `html`). Ver [Vídeos embutidos](#vídeos-embutidos). |

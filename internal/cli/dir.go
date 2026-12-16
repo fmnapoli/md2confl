@@ -161,6 +161,19 @@ func (app *appEnv) runDirServer(tree *DirEntry) error {
 	return nil
 }
 
+// dirPageTitle é o título da página de uma pasta: o do config na raiz, senão
+// o H1 do README da pasta, senão o nome da pasta.
+func (app *appEnv) dirPageTitle(tree *DirEntry, isRoot bool) string {
+	switch {
+	case isRoot && app.title != "":
+		return app.title
+	case tree.Readme != nil:
+		return titleFromSource(tree.Readme.Content, tree.Name)
+	default:
+		return tree.Name
+	}
+}
+
 // publishDirTreeServer percorre a árvore e publica cada página via Server/DC API.
 func (app *appEnv) publishDirTreeServer(client *confluence.ServerClient, parentID string, tree *DirEntry, isRoot bool) error {
 	var pagePath string
@@ -181,7 +194,7 @@ func (app *appEnv) publishDirTreeServer(client *confluence.ServerClient, parentI
 			app.logger.Info("Rendered mermaid diagrams", "count", len(svgPaths), "file", pagePath)
 		}
 
-		html, err := parser.ConvertToStorageFormat(modifiedSource)
+		html, err := parser.ConvertToStorageFormatWithOptions(modifiedSource, app.storageOptions(app.dirPageTitle(tree, isRoot)))
 		if err != nil {
 			app.recordDirFailure(tree, fmt.Errorf("converting to storage format: %w", err))
 			return nil
@@ -190,14 +203,7 @@ func (app *appEnv) publishDirTreeServer(client *confluence.ServerClient, parentI
 		pageSVGs = svgPaths
 	}
 
-	var title string
-	if isRoot && app.title != "" {
-		title = app.title
-	} else if tree.Readme != nil {
-		title = titleFromSource(tree.Readme.Content, tree.Name)
-	} else {
-		title = tree.Name
-	}
+	title := app.dirPageTitle(tree, isRoot)
 
 	existingPageID := ""
 	if pageSource != nil {
@@ -261,12 +267,12 @@ func (app *appEnv) publishDirTreeServer(client *confluence.ServerClient, parentI
 			app.logger.Info("Rendered mermaid diagrams", "count", len(svgPaths), "file", f.Path)
 		}
 
-		html, err := parser.ConvertToStorageFormat(modifiedSource)
+		childTitle := titleFromSource(f.Content, strings.TrimSuffix(filepath.Base(f.Path), ".md"))
+		html, err := parser.ConvertToStorageFormatWithOptions(modifiedSource, app.storageOptions(childTitle))
 		if err != nil {
 			app.recordDocFailure(f.Path, fmt.Errorf("converting to storage format: %w", err))
 			continue
 		}
-		childTitle := titleFromSource(f.Content, strings.TrimSuffix(filepath.Base(f.Path), ".md"))
 		html = patchMermaidRefs(html, svgPaths)
 
 		childResult, err := app.publishOrSkipServer(client, publishServerInput{
@@ -669,14 +675,7 @@ func (app *appEnv) publishDirTree(client *confluence.Client, spaceID, parentID s
 		pageContent = adfJSON
 	}
 
-	var title string
-	if isRoot && app.title != "" {
-		title = app.title
-	} else if tree.Readme != nil {
-		title = titleFromSource(tree.Readme.Content, tree.Name)
-	} else {
-		title = tree.Name
-	}
+	title := app.dirPageTitle(tree, isRoot)
 
 	existingPageID := ""
 	if pageSource != nil {

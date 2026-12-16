@@ -22,9 +22,29 @@ import (
 	emoji "github.com/yuin/goldmark-emoji"
 )
 
+// StorageOptions ajusta a geração do Storage Format.
+type StorageOptions struct {
+	// EmbedVideo troca um parágrafo que contém só um link de vídeo (Google
+	// Drive ou YouTube) por um player embutido, via macro html. O link
+	// continua logo abaixo do player, como legenda e alternativa. Exige a
+	// macro html habilitada no Confluence: sem ela, o leitor vê um erro de
+	// macro no lugar do player.
+	EmbedVideo bool
+
+	// OmitHeading tira do corpo o primeiro H1 cujo texto é igual a este
+	// valor — normalmente o título da página, que o Confluence já mostra no
+	// topo. Vazio não tira nada.
+	OmitHeading string
+}
+
 // ConvertToStorageFormat converte Markdown para Confluence Storage Format (XHTML).
 // Storage Format é o formato nativo do Confluence Server/Data Center.
 func ConvertToStorageFormat(source []byte) (string, error) {
+	return ConvertToStorageFormatWithOptions(source, StorageOptions{})
+}
+
+// ConvertToStorageFormatWithOptions é ConvertToStorageFormat com opções.
+func ConvertToStorageFormatWithOptions(source []byte, opts StorageOptions) (string, error) {
 	md := goldmark.New(
 		goldmark.WithExtensions(
 			extension.GFM,
@@ -58,6 +78,19 @@ func ConvertToStorageFormat(source []byte) (string, error) {
 
 	// Pós-processamento: substituir listas de anchor links por macro TOC
 	result = convertAnchorListToTOC(result)
+
+	if opts.EmbedVideo {
+		result = embedVideoLinks(result)
+	}
+
+	if opts.OmitHeading != "" {
+		result = omitHeading(result, opts.OmitHeading)
+	}
+
+	// Depois do omitHeading: o H1 tirado não deve separar trechos.
+	if opts.EmbedVideo {
+		result = layoutVideoColumns(result)
+	}
 
 	return result, nil
 }

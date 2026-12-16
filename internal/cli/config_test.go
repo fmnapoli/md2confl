@@ -318,3 +318,42 @@ func searchString(s, substr string) bool {
 	}
 	return false
 }
+
+func TestApplyConfig_EmbedVideo(t *testing.T) {
+	on := true
+	off := false
+
+	app := &appEnv{config: &Config{EmbedVideo: &on}}
+	app.applyConfig(map[string]bool{})
+	if !app.embedVideo || !app.storageOptions("t").EmbedVideo {
+		t.Error("embed-video: true no config deveria ligar a opção")
+	}
+
+	// A flag explícita vence o config.
+	app = &appEnv{config: &Config{EmbedVideo: &off}, embedVideo: true}
+	app.applyConfig(map[string]bool{"embed-video": true})
+	if !app.embedVideo {
+		t.Error("--embed-video explícito deveria vencer o config")
+	}
+
+	app = &appEnv{config: &Config{}}
+	app.applyConfig(map[string]bool{})
+	if app.embedVideo {
+		t.Error("sem embed-video no config, a opção fica desligada")
+	}
+}
+
+func TestApplyConfig_StripTitle(t *testing.T) {
+	on := true
+	app := &appEnv{config: &Config{StripTitle: &on}}
+	app.applyConfig(map[string]bool{})
+	if got := app.storageOptions("Título").OmitHeading; got != "Título" {
+		t.Errorf("strip-title: true devia passar o título adiante, veio %q", got)
+	}
+
+	app = &appEnv{config: &Config{}}
+	app.applyConfig(map[string]bool{})
+	if got := app.storageOptions("Título").OmitHeading; got != "" {
+		t.Errorf("sem strip-title nada sai, veio %q", got)
+	}
+}
