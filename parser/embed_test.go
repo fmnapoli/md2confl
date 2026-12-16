@@ -69,8 +69,10 @@ func TestConvertToStorageFormatEmbedVideo(t *testing.T) {
 	}
 }
 
+var longText = strings.Repeat("Texto longo o bastante para a coluna. ", 20)
+
 func TestLayoutVideoColumns(t *testing.T) {
-	const md = "## Com texto\n\nAntes.\n\n[Vídeo A](https://drive.google.com/file/d/AAA/view)\n\n- item\n\n" +
+	md := "## Com texto\n\nAntes. " + longText + "\n\n[Vídeo A](https://drive.google.com/file/d/AAA/view)\n\n- item\n\n" +
 		"## Só vídeo\n\n[Vídeo B](https://drive.google.com/file/d/BBB/view)\n\n" +
 		"## Sem vídeo\n\nTexto.\n"
 	got, err := ConvertToStorageFormatWithOptions([]byte(md), StorageOptions{EmbedVideo: true})
@@ -83,7 +85,7 @@ func TestLayoutVideoColumns(t *testing.T) {
 	sec := got[strings.Index(got, `ac:name="section"`):strings.Index(got, "<h2>Só vídeo</h2>")]
 	left := sec[:strings.LastIndex(sec, `ac:name="column"`)]
 	right := sec[strings.LastIndex(sec, `ac:name="column"`):]
-	if !strings.Contains(left, "<p>Antes.</p>") || !strings.Contains(left, "<li>item</li>") || strings.Contains(left, "<iframe") {
+	if !strings.Contains(left, "<p>Antes. Texto longo") || !strings.Contains(left, "<li>item</li>") || strings.Contains(left, "<iframe") {
 		t.Errorf("coluna da esquerda devia ter só o texto:\n%s", left)
 	}
 	if !strings.Contains(right, "file/d/AAA/preview") || !strings.Contains(right, ">Vídeo A</a>") {
@@ -94,5 +96,19 @@ func TestLayoutVideoColumns(t *testing.T) {
 	}
 	if strings.Index(got, "<h2>Com texto</h2>") > strings.Index(got, `ac:name="section"`) {
 		t.Errorf("o heading fica fora (acima) da section:\n%s", got)
+	}
+}
+
+func TestLayoutVideoColumnsShortText(t *testing.T) {
+	const md = "## Curto\n\nPouco texto.\n\n[Vídeo](https://drive.google.com/file/d/CCC/view)\n"
+	got, err := ConvertToStorageFormatWithOptions([]byte(md), StorageOptions{EmbedVideo: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(got, `ac:name="section"`) {
+		t.Errorf("texto curto não vai para colunas:\n%s", got)
+	}
+	if strings.Index(got, "<p>Pouco texto.</p>") > strings.Index(got, "file/d/CCC/preview") {
+		t.Errorf("o player fica depois do texto:\n%s", got)
 	}
 }

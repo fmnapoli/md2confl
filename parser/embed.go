@@ -50,7 +50,7 @@ func videoEmbedURL(raw string) string {
 // videoMacroFmt é o player: macro html com o iframe, que ocupa a largura do
 // bloco em que estiver (até 800 px) e mantém 16:9. O data-md2confl marca o
 // bloco para o layoutVideoColumns achá-lo depois.
-const videoMacroFmt = `<ac:structured-macro ac:name="html"><ac:plain-text-body><![CDATA[<iframe data-md2confl="video" src="%s" style="width:100%%;max-width:800px;aspect-ratio:16/9;border:0" allow="autoplay; fullscreen" allowfullscreen="true"></iframe>]]></ac:plain-text-body></ac:structured-macro>`
+const videoMacroFmt = `<ac:structured-macro ac:name="html"><ac:plain-text-body><![CDATA[<iframe data-md2confl="video" src="%s" style="width:100%%;max-width:640px;aspect-ratio:16/9;border:0" allow="autoplay; fullscreen" allowfullscreen="true"></iframe>]]></ac:plain-text-body></ac:structured-macro>`
 
 // embedVideoLinks põe um player antes de cada parágrafo que contém só um link
 // de vídeo. O parágrafo original fica, como legenda e alternativa a quem não
@@ -73,10 +73,17 @@ var (
 	headingRe = regexp.MustCompile(`(?:<ac:structured-macro ac:name="anchor"><ac:parameter ac:name="">[^<]*</ac:parameter></ac:structured-macro>\n)?<h[1-6]>.*?</h[1-6]>\n?`)
 )
 
+// minColumnText é o mínimo de texto (em caracteres, sem tags) para o trecho
+// ir para duas colunas. Um player na coluna da direita tem cerca de 14 linhas
+// de altura; abaixo disto o texto ocuparia só o topo da coluna da esquerda.
+const minColumnText = 600
+
 // layoutVideoColumns monta em duas colunas cada trecho entre headings que tem
 // player e texto: o texto à esquerda e os players, com a legenda, à direita.
 // Usa as macros section e column, nativas do Confluence. Trecho só com vídeo
-// fica como está, com o player na largura do bloco.
+// fica como está, com o player na largura do bloco; trecho com pouco texto
+// (menos de minColumnText caracteres) também, porque ao lado de um player a
+// coluna de texto ficaria quase vazia.
 func layoutVideoColumns(storage string) string {
 	var b strings.Builder
 	last := 0
@@ -95,7 +102,7 @@ func videoColumns(chunk string) string {
 		return chunk
 	}
 	text := strings.TrimSpace(videoBlockRe.ReplaceAllString(chunk, ""))
-	if text == "" {
+	if len([]rune(strings.TrimSpace(html.UnescapeString(tagRe.ReplaceAllString(text, ""))))) < minColumnText {
 		return chunk
 	}
 	return `<ac:structured-macro ac:name="section"><ac:rich-text-body>` + "\n" +
