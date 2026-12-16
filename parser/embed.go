@@ -47,9 +47,14 @@ func videoEmbedURL(raw string) string {
 	return ""
 }
 
-// embedVideoLinks põe um player (macro html com iframe) antes de cada
-// parágrafo que contém só um link de vídeo. O parágrafo original fica, para
-// servir de legenda e de alternativa a quem não consegue abrir o player.
+// videoMacroFmt é o player: macro html com o iframe, que ocupa a largura do
+// bloco em que estiver (até 800 px) e mantém 16:9. O data-md2confl marca o
+// bloco para o layoutVideoColumns achá-lo depois.
+const videoMacroFmt = `<ac:structured-macro ac:name="html"><ac:plain-text-body><![CDATA[<iframe data-md2confl="video" src="%s" style="width:100%%;max-width:800px;aspect-ratio:16/9;border:0" allow="autoplay; fullscreen" allowfullscreen="true"></iframe>]]></ac:plain-text-body></ac:structured-macro>`
+
+// embedVideoLinks põe um player antes de cada parágrafo que contém só um link
+// de vídeo. O parágrafo original fica, como legenda e alternativa a quem não
+// consegue abrir o player.
 func embedVideoLinks(storage string) string {
 	return loneLinkParagraphRe.ReplaceAllStringFunc(storage, func(p string) string {
 		m := loneLinkParagraphRe.FindStringSubmatch(p)
@@ -57,6 +62,48 @@ func embedVideoLinks(storage string) string {
 		if embed == "" {
 			return p
 		}
-		return fmt.Sprintf(`<ac:structured-macro ac:name="html"><ac:plain-text-body><![CDATA[<iframe src="%s" width="800" height="450" style="border:0;max-width:100%%" allow="autoplay; fullscreen" allowfullscreen="true"></iframe>]]></ac:plain-text-body></ac:structured-macro>`+"\n%s", html.EscapeString(embed), p)
+		return fmt.Sprintf(videoMacroFmt, html.EscapeString(embed)) + "\n" + p
 	})
+}
+
+var (
+	// videoBlockRe casa o player e a legenda que embedVideoLinks gera.
+	videoBlockRe = regexp.MustCompile(`<ac:structured-macro ac:name="html"><ac:plain-text-body><!\[CDATA\[<iframe data-md2confl="video" [^\]]*\]\]></ac:plain-text-body></ac:structured-macro>\n<p><a href="[^"]+">[^<]*</a></p>\n?`)
+	// headingRe casa um heading com a macro anchor que o precede.
+	headingRe = regexp.MustCompile(`(?:<ac:structured-macro ac:name="anchor"><ac:parameter ac:name="">[^<]*</ac:parameter></ac:structured-macro>\n)?<h[1-6]>.*?</h[1-6]>\n?`)
+)
+
+// layoutVideoColumns monta em duas colunas cada trecho entre headings que tem
+// player e texto: o texto à esquerda e os players, com a legenda, à direita.
+// Usa as macros section e column, nativas do Confluence. Trecho só com vídeo
+// fica como está, com o player na largura do bloco.
+func layoutVideoColumns(storage string) string {
+	var b strings.Builder
+	last := 0
+	for _, h := range headingRe.FindAllStringIndex(storage, -1) {
+		b.WriteString(videoColumns(storage[last:h[0]]))
+		b.WriteString(storage[h[0]:h[1]])
+		last = h[1]
+	}
+	b.WriteString(videoColumns(storage[last:]))
+	return b.String()
+}
+
+func videoColumns(chunk string) string {
+	videos := videoBlockRe.FindAllString(chunk, -1)
+	if len(videos) == 0 {
+		return chunk
+	}
+	text := strings.TrimSpace(videoBlockRe.ReplaceAllString(chunk, ""))
+	if text == "" {
+		return chunk
+	}
+	return `<ac:structured-macro ac:name="section"><ac:rich-text-body>` + "\n" +
+		`<ac:structured-macro ac:name="column"><ac:parameter ac:name="width">58%</ac:parameter><ac:rich-text-body>` + "\n" +
+		text + "\n" +
+		`</ac:rich-text-body></ac:structured-macro>` + "\n" +
+		`<ac:structured-macro ac:name="column"><ac:parameter ac:name="width">42%</ac:parameter><ac:rich-text-body>` + "\n" +
+		strings.TrimSpace(strings.Join(videos, "")) + "\n" +
+		`</ac:rich-text-body></ac:structured-macro>` + "\n" +
+		`</ac:rich-text-body></ac:structured-macro>` + "\n"
 }

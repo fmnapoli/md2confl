@@ -87,6 +87,11 @@ func ConvertToStorageFormatWithOptions(source []byte, opts StorageOptions) (stri
 		result = omitHeading(result, opts.OmitHeading)
 	}
 
+	// Depois do omitHeading: o H1 tirado não deve separar trechos.
+	if opts.EmbedVideo {
+		result = layoutVideoColumns(result)
+	}
+
 	return result, nil
 }
 

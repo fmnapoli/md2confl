@@ -51,9 +51,9 @@ func TestConvertToStorageFormatEmbedVideo(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		`<iframe src="https://drive.google.com/file/d/1AbC_d-9/preview"`,
+		`src="https://drive.google.com/file/d/1AbC_d-9/preview"`,
 		`<p><a href="https://drive.google.com/file/d/1AbC_d-9/view">Vídeo: logs (0:51)</a></p>`,
-		`<iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ"`,
+		`src="https://www.youtube.com/embed/dQw4w9WgXcQ"`,
 	} {
 		if !strings.Contains(on, want) {
 			t.Errorf("faltou %q em:\n%s", want, on)
@@ -66,5 +66,33 @@ func TestConvertToStorageFormatEmbedVideo(t *testing.T) {
 	}
 	if n := strings.Count(on, `ac:name="html"`); n != 2 {
 		t.Errorf("esperava 2 players, veio %d", n)
+	}
+}
+
+func TestLayoutVideoColumns(t *testing.T) {
+	const md = "## Com texto\n\nAntes.\n\n[Vídeo A](https://drive.google.com/file/d/AAA/view)\n\n- item\n\n" +
+		"## Só vídeo\n\n[Vídeo B](https://drive.google.com/file/d/BBB/view)\n\n" +
+		"## Sem vídeo\n\nTexto.\n"
+	got, err := ConvertToStorageFormatWithOptions([]byte(md), StorageOptions{EmbedVideo: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := strings.Count(got, `ac:name="section"`); n != 1 {
+		t.Fatalf("esperava 1 section (só o trecho com texto e vídeo), veio %d:\n%s", n, got)
+	}
+	sec := got[strings.Index(got, `ac:name="section"`):strings.Index(got, "<h2>Só vídeo</h2>")]
+	left := sec[:strings.LastIndex(sec, `ac:name="column"`)]
+	right := sec[strings.LastIndex(sec, `ac:name="column"`):]
+	if !strings.Contains(left, "<p>Antes.</p>") || !strings.Contains(left, "<li>item</li>") || strings.Contains(left, "<iframe") {
+		t.Errorf("coluna da esquerda devia ter só o texto:\n%s", left)
+	}
+	if !strings.Contains(right, "file/d/AAA/preview") || !strings.Contains(right, ">Vídeo A</a>") {
+		t.Errorf("coluna da direita devia ter o player e a legenda:\n%s", right)
+	}
+	if !strings.Contains(got, "file/d/BBB/preview") {
+		t.Errorf("trecho só com vídeo mantém o player:\n%s", got)
+	}
+	if strings.Index(got, "<h2>Com texto</h2>") > strings.Index(got, `ac:name="section"`) {
+		t.Errorf("o heading fica fora (acima) da section:\n%s", got)
 	}
 }
