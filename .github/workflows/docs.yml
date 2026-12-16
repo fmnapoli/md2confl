@@ -1,12 +1,12 @@
 name: Docs
+# Só manual: o site de destino (CONFLUENCE_URL) está fora do ar e o gatilho
+# de push fazia todo merge em main falhar. Volte o bloco abaixo quando houver
+# um Confluence para publicar.
+#   push:
+#     branches: [main]
+#     paths: ['README.md', 'docs/**', '.md2confl.yml']
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'README.md'
-      - 'docs/**'
-      - '.md2confl.yml'
 
 jobs:
   publish:
