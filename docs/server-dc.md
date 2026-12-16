@@ -244,7 +244,7 @@ Com `--embed-video` (ou `embed-video: true` no `.md2confl.yml`), um parágrafo q
 
 O md2confl põe antes do parágrafo uma macro `html` com um `<iframe>` e mantém o link logo abaixo, como legenda e alternativa. No GitHub o Markdown continua sendo um link comum.
 
-Quando o trecho entre dois headings tem texto **e** vídeo, ele vira duas colunas (macros `section` e `column`, nativas do Confluence): o texto à esquerda (58%) e os players, cada um com a legenda, à direita (42%). O heading fica acima das colunas. Trecho só com vídeo, ou com menos de 600 caracteres de texto, fica empilhado: o texto e, depois, o player na largura do bloco (até 640 px, em 16:9). Para cada vídeo ficar ao lado do seu texto, dê a cada assunto o seu heading.
+Numa página com vídeo, cada trecho entre dois headings vira duas colunas (macros `section` e `column`, nativas do Confluence): o texto à esquerda (65%) e os players daquele trecho, cada um com a legenda, à direita (35%). O heading fica acima das colunas. Trecho sem vídeo também vai para a coluna da esquerda, para o texto ter a mesma largura na página toda. Trecho só com vídeo fica com o player na largura do bloco (até 640 px, em 16:9). Página sem vídeo não muda. Para cada vídeo ficar ao lado do seu texto, dê a cada assunto o seu heading.
 
 | Link | Player |
 |------|--------|

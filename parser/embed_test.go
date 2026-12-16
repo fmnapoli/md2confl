@@ -79,8 +79,10 @@ func TestLayoutVideoColumns(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if n := strings.Count(got, `ac:name="section"`); n != 1 {
-		t.Fatalf("esperava 1 section (só o trecho com texto e vídeo), veio %d:\n%s", n, got)
+	// "Com texto" (texto e vídeo) e "Sem vídeo" (só texto, mas na mesma
+	// página): 2 sections. "Só vídeo" fica fora.
+	if n := strings.Count(got, `ac:name="section"`); n != 2 {
+		t.Fatalf("esperava 2 sections, veio %d:\n%s", n, got)
 	}
 	sec := got[strings.Index(got, `ac:name="section"`):strings.Index(got, "<h2>Só vídeo</h2>")]
 	left := sec[:strings.LastIndex(sec, `ac:name="column"`)]
@@ -105,10 +107,18 @@ func TestLayoutVideoColumnsShortText(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(got, `ac:name="section"`) {
-		t.Errorf("texto curto não vai para colunas:\n%s", got)
+	if !strings.Contains(got, `ac:name="section"`) {
+		t.Errorf("texto curto também vai para colunas, para a página ficar uniforme:\n%s", got)
 	}
-	if strings.Index(got, "<p>Pouco texto.</p>") > strings.Index(got, "file/d/CCC/preview") {
-		t.Errorf("o player fica depois do texto:\n%s", got)
+}
+
+func TestLayoutVideoColumnsPageWithoutVideo(t *testing.T) {
+	const md = "## A\n\nTexto.\n\n## B\n\nMais texto.\n"
+	got, err := ConvertToStorageFormatWithOptions([]byte(md), StorageOptions{EmbedVideo: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(got, `ac:name="section"`) {
+		t.Errorf("página sem vídeo não muda:\n%s", got)
 	}
 }

@@ -73,18 +73,16 @@ var (
 	headingRe = regexp.MustCompile(`(?:<ac:structured-macro ac:name="anchor"><ac:parameter ac:name="">[^<]*</ac:parameter></ac:structured-macro>\n)?<h[1-6]>.*?</h[1-6]>\n?`)
 )
 
-// minColumnText é o mínimo de texto (em caracteres, sem tags) para o trecho
-// ir para duas colunas. Um player na coluna da direita tem cerca de 14 linhas
-// de altura; abaixo disto o texto ocuparia só o topo da coluna da esquerda.
-const minColumnText = 600
-
-// layoutVideoColumns monta em duas colunas cada trecho entre headings que tem
-// player e texto: o texto à esquerda e os players, com a legenda, à direita.
-// Usa as macros section e column, nativas do Confluence. Trecho só com vídeo
-// fica como está, com o player na largura do bloco; trecho com pouco texto
-// (menos de minColumnText caracteres) também, porque ao lado de um player a
-// coluna de texto ficaria quase vazia.
+// layoutVideoColumns monta em duas colunas os trechos entre headings de uma
+// página com vídeo: o texto à esquerda (65%) e os players, com a legenda, à
+// direita (35%). Usa as macros section e column, nativas do Confluence. Para a
+// página ter um desenho só, todo trecho com texto vai para colunas, com ou sem
+// vídeo e mesmo curto; trecho só com vídeo fica com o player na largura do
+// bloco. Página sem vídeo não muda.
 func layoutVideoColumns(storage string) string {
+	if !videoBlockRe.MatchString(storage) {
+		return storage
+	}
 	var b strings.Builder
 	last := 0
 	for _, h := range headingRe.FindAllStringIndex(storage, -1) {
@@ -98,19 +96,20 @@ func layoutVideoColumns(storage string) string {
 
 func videoColumns(chunk string) string {
 	videos := videoBlockRe.FindAllString(chunk, -1)
-	if len(videos) == 0 {
+	text := strings.TrimSpace(videoBlockRe.ReplaceAllString(chunk, ""))
+	if text == "" {
 		return chunk
 	}
-	text := strings.TrimSpace(videoBlockRe.ReplaceAllString(chunk, ""))
-	if len([]rune(strings.TrimSpace(html.UnescapeString(tagRe.ReplaceAllString(text, ""))))) < minColumnText {
-		return chunk
+	right := strings.TrimSpace(strings.Join(videos, ""))
+	if right == "" {
+		right = "<p></p>"
 	}
 	return `<ac:structured-macro ac:name="section"><ac:rich-text-body>` + "\n" +
-		`<ac:structured-macro ac:name="column"><ac:parameter ac:name="width">58%</ac:parameter><ac:rich-text-body>` + "\n" +
+		`<ac:structured-macro ac:name="column"><ac:parameter ac:name="width">65%</ac:parameter><ac:rich-text-body>` + "\n" +
 		text + "\n" +
 		`</ac:rich-text-body></ac:structured-macro>` + "\n" +
-		`<ac:structured-macro ac:name="column"><ac:parameter ac:name="width">42%</ac:parameter><ac:rich-text-body>` + "\n" +
-		strings.TrimSpace(strings.Join(videos, "")) + "\n" +
+		`<ac:structured-macro ac:name="column"><ac:parameter ac:name="width">35%</ac:parameter><ac:rich-text-body>` + "\n" +
+		right + "\n" +
 		`</ac:rich-text-body></ac:structured-macro>` + "\n" +
 		`</ac:rich-text-body></ac:structured-macro>` + "\n"
 }
