@@ -181,7 +181,7 @@ func (app *appEnv) publishDirTreeServer(client *confluence.ServerClient, parentI
 			app.logger.Info("Rendered mermaid diagrams", "count", len(svgPaths), "file", pagePath)
 		}
 
-		html, err := parser.ConvertToStorageFormat(modifiedSource)
+		html, err := parser.ConvertToStorageFormatWithOptions(modifiedSource, app.storageOptions())
 		if err != nil {
 			app.recordDirFailure(tree, fmt.Errorf("converting to storage format: %w", err))
 			return nil
@@ -261,7 +261,7 @@ func (app *appEnv) publishDirTreeServer(client *confluence.ServerClient, parentI
 			app.logger.Info("Rendered mermaid diagrams", "count", len(svgPaths), "file", f.Path)
 		}
 
-		html, err := parser.ConvertToStorageFormat(modifiedSource)
+		html, err := parser.ConvertToStorageFormatWithOptions(modifiedSource, app.storageOptions())
 		if err != nil {
 			app.recordDocFailure(f.Path, fmt.Errorf("converting to storage format: %w", err))
 			continue

@@ -234,6 +234,30 @@ approve: true
 
 > **Nota:** `--approve` requer `--server`. Não se aplica ao Confluence Cloud.
 
+## Vídeos embutidos
+
+Com `--embed-video` (ou `embed-video: true` no `.md2confl.yml`), um parágrafo que contém **só** um link de vídeo vira um player na página:
+
+```markdown
+[Vídeo: configuração inicial (1:12)](https://drive.google.com/file/d/<id>/view)
+```
+
+O md2confl põe antes do parágrafo uma macro `html` com um `<iframe>` e mantém o link logo abaixo, como legenda e alternativa. No GitHub o Markdown continua sendo um link comum.
+
+| Link | Player |
+|------|--------|
+| `https://drive.google.com/file/d/<id>/...` | `https://drive.google.com/file/d/<id>/preview` |
+| `https://www.youtube.com/watch?v=<id>`, `https://youtu.be/<id>` | `https://www.youtube.com/embed/<id>` |
+
+Link no meio de uma frase, em item de lista ou em tabela não é convertido.
+
+Requisitos:
+
+- A macro `html` precisa estar habilitada no Confluence. Sem ela, o leitor vê um erro de macro no lugar do player.
+- O player do Drive respeita o compartilhamento do arquivo: só toca para quem consegue abrir o vídeo no Drive, logado na conta Google do navegador.
+
+> **Nota:** `--embed-video` só vale com `--server`. No Cloud o link fica como está.
+
 ## Flags adicionais
 
 | Flag | Tipo | Descrição |
@@ -241,3 +265,4 @@ approve: true
 | `--server` | `bool` | Usar Confluence Server/Data Center (REST API v1 + Storage Format) |
 | `--approve` | `bool` | Auto-approve após publish via Comala Document Management API. Se o workflow não estiver configurado (404), é silenciosamente ignorado. |
 | `--user-agent` | `string` | Custom User-Agent header para requisições HTTP |
+| `--embed-video` | `bool` | Parágrafo com só um link do Google Drive ou do YouTube vira player (macro `html`). Ver [Vídeos embutidos](#vídeos-embutidos). |
