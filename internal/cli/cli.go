@@ -70,6 +70,7 @@ type appEnv struct {
 	serverMode    bool
 	approve       bool
 	embedVideo    bool
+	videoLayout   string
 	stripTitle    bool
 	config        *Config
 	docResults    map[string]*docPublishResult // abs input path → result
@@ -236,6 +237,7 @@ func (app *appEnv) registerFlags(fs *flag.FlagSet) {
 	fs.BoolVar(&app.approve, "approve", false, "Auto-approve page after publish (Comala Workflows)")
 	fs.BoolVar(&app.stripTitle, "strip-title", false, "Server/DC: drop the first H1 from the page body when it repeats the page title")
 	fs.BoolVar(&app.embedVideo, "embed-video", false, "Server/DC: embed a paragraph holding only a Google Drive or YouTube link as a video player (needs the html macro)")
+	fs.StringVar(&app.videoLayout, "video-layout", "", "With --embed-video: where the player goes, 'columns' (default: text left, player right) or 'stacked' (player below the text)")
 }
 
 // loadAndApplyConfig loads config from explicit path or auto-discovery,
@@ -278,6 +280,9 @@ func (app *appEnv) resolveCredentials(explicitFlags map[string]bool) {
 
 // validateFlags checks flag combinations and required fields.
 func (app *appEnv) validateFlags() error {
+	if !parser.ValidVideoLayout(app.videoLayout) {
+		return fmt.Errorf("video-layout %q is invalid: use %q or %q", app.videoLayout, parser.VideoLayoutColumns, parser.VideoLayoutStacked)
+	}
 	if app.input == "" && (app.config == nil || len(app.config.Documents) == 0) {
 		return fmt.Errorf("--input is required (or define documents in config file)")
 	}
@@ -403,7 +408,7 @@ func (app *appEnv) runFile(path string) error {
 // storageOptions monta as opções do Storage Format a partir das flags e do config.
 // title é o título com que a página vai ser publicada.
 func (app *appEnv) storageOptions(title string) parser.StorageOptions {
-	opts := parser.StorageOptions{EmbedVideo: app.embedVideo}
+	opts := parser.StorageOptions{EmbedVideo: app.embedVideo, VideoLayout: app.videoLayout}
 	if app.stripTitle {
 		opts.OmitHeading = title
 	}

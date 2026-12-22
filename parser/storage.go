@@ -31,6 +31,12 @@ type StorageOptions struct {
 	// macro no lugar do player.
 	EmbedVideo bool
 
+	// VideoLayout escolhe onde o player fica numa página com vídeo:
+	// VideoLayoutColumns (padrão, também quando vazio) põe o texto à
+	// esquerda e os players à direita; VideoLayoutStacked deixa cada player
+	// abaixo do texto, na posição do link. Só vale com EmbedVideo.
+	VideoLayout string
+
 	// OmitHeading tira do corpo o primeiro H1 cujo texto é igual a este
 	// valor — normalmente o título da página, que o Confluence já mostra no
 	// topo. Vazio não tira nada.
@@ -79,8 +85,13 @@ func ConvertToStorageFormatWithOptions(source []byte, opts StorageOptions) (stri
 	// Pós-processamento: substituir listas de anchor links por macro TOC
 	result = convertAnchorListToTOC(result)
 
+	stacked := opts.VideoLayout == VideoLayoutStacked
 	if opts.EmbedVideo {
-		result = embedVideoLinks(result)
+		maxWidth := videoMaxWidthColumns
+		if stacked {
+			maxWidth = videoMaxWidthStacked
+		}
+		result = embedVideoLinks(result, maxWidth)
 	}
 
 	if opts.OmitHeading != "" {
@@ -88,7 +99,7 @@ func ConvertToStorageFormatWithOptions(source []byte, opts StorageOptions) (stri
 	}
 
 	// Depois do omitHeading: o H1 tirado não deve separar trechos.
-	if opts.EmbedVideo {
+	if opts.EmbedVideo && !stacked {
 		result = layoutVideoColumns(result)
 	}
 

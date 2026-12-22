@@ -122,3 +122,43 @@ func TestLayoutVideoColumnsPageWithoutVideo(t *testing.T) {
 		t.Errorf("página sem vídeo não muda:\n%s", got)
 	}
 }
+
+func TestVideoLayoutStacked(t *testing.T) {
+	md := "## Objetivo\n\nAntes. " + longText + "\n\n[Vídeo A](https://drive.google.com/file/d/AAA/view)\n\n" +
+		"## Passo a passo\n\n1. item\n"
+	got, err := ConvertToStorageFormatWithOptions([]byte(md), StorageOptions{EmbedVideo: true, VideoLayout: VideoLayoutStacked})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(got, `ac:name="section"`) || strings.Contains(got, `ac:name="column"`) {
+		t.Errorf("stacked não usa colunas:\n%s", got)
+	}
+	text, player, caption, next := strings.Index(got, "<p>Antes."), strings.Index(got, "file/d/AAA/preview"), strings.Index(got, ">Vídeo A</a>"), strings.Index(got, "<h2>Passo a passo</h2>")
+	if text < 0 || player < text || caption < player || next < caption {
+		t.Errorf("ordem esperada: texto, player, legenda, próximo heading (%d, %d, %d, %d):\n%s", text, player, caption, next, got)
+	}
+	if !strings.Contains(got, "max-width:800px") {
+		t.Errorf("player empilhado vai até 800 px:\n%s", got)
+	}
+}
+
+func TestVideoLayoutDefaultIsColumns(t *testing.T) {
+	const md = "## Curto\n\nPouco texto.\n\n[Vídeo](https://drive.google.com/file/d/CCC/view)\n"
+	for _, layout := range []string{"", VideoLayoutColumns} {
+		got, err := ConvertToStorageFormatWithOptions([]byte(md), StorageOptions{EmbedVideo: true, VideoLayout: layout})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(got, `ac:name="section"`) || !strings.Contains(got, "max-width:640px") {
+			t.Errorf("layout %q devia manter colunas e 640 px:\n%s", layout, got)
+		}
+	}
+}
+
+func TestValidVideoLayout(t *testing.T) {
+	for v, want := range map[string]bool{"": true, "columns": true, "stacked": true, "Stacked": false, "below": false} {
+		if got := ValidVideoLayout(v); got != want {
+			t.Errorf("ValidVideoLayout(%q) = %v, want %v", v, got, want)
+		}
+	}
+}
