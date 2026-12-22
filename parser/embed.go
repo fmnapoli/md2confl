@@ -47,22 +47,44 @@ func videoEmbedURL(raw string) string {
 	return ""
 }
 
+// Valores de StorageOptions.VideoLayout.
+const (
+	// VideoLayoutColumns põe o texto à esquerda e os players à direita.
+	VideoLayoutColumns = "columns"
+	// VideoLayoutStacked deixa cada player abaixo do texto, onde o link está
+	// no Markdown, sem colunas.
+	VideoLayoutStacked = "stacked"
+)
+
+// ValidVideoLayout diz se v é um valor aceito de video-layout. Vazio vale
+// como VideoLayoutColumns.
+func ValidVideoLayout(v string) bool {
+	return v == "" || v == VideoLayoutColumns || v == VideoLayoutStacked
+}
+
+// Largura máxima do player: 640 px quando divide a linha com o texto (ou fica
+// sozinho num trecho de página em colunas) e 800 px quando fica empilhado.
+const (
+	videoMaxWidthColumns = 640
+	videoMaxWidthStacked = 800
+)
+
 // videoMacroFmt é o player: macro html com o iframe, que ocupa a largura do
-// bloco em que estiver (até 800 px) e mantém 16:9. O data-md2confl marca o
-// bloco para o layoutVideoColumns achá-lo depois.
-const videoMacroFmt = `<ac:structured-macro ac:name="html"><ac:plain-text-body><![CDATA[<iframe data-md2confl="video" src="%s" style="width:100%%;max-width:640px;aspect-ratio:16/9;border:0" allow="autoplay; fullscreen" allowfullscreen="true"></iframe>]]></ac:plain-text-body></ac:structured-macro>`
+// bloco em que estiver (até a largura máxima dada) e mantém 16:9. O
+// data-md2confl marca o bloco para o layoutVideoColumns achá-lo depois.
+const videoMacroFmt = `<ac:structured-macro ac:name="html"><ac:plain-text-body><![CDATA[<iframe data-md2confl="video" src="%s" style="width:100%%;max-width:%dpx;aspect-ratio:16/9;border:0" allow="autoplay; fullscreen" allowfullscreen="true"></iframe>]]></ac:plain-text-body></ac:structured-macro>`
 
 // embedVideoLinks põe um player antes de cada parágrafo que contém só um link
 // de vídeo. O parágrafo original fica, como legenda e alternativa a quem não
-// consegue abrir o player.
-func embedVideoLinks(storage string) string {
+// consegue abrir o player. maxWidth é a largura máxima do player, em px.
+func embedVideoLinks(storage string, maxWidth int) string {
 	return loneLinkParagraphRe.ReplaceAllStringFunc(storage, func(p string) string {
 		m := loneLinkParagraphRe.FindStringSubmatch(p)
 		embed := videoEmbedURL(html.UnescapeString(m[1]))
 		if embed == "" {
 			return p
 		}
-		return fmt.Sprintf(videoMacroFmt, html.EscapeString(embed)) + "\n" + p
+		return fmt.Sprintf(videoMacroFmt, html.EscapeString(embed), maxWidth) + "\n" + p
 	})
 }
 

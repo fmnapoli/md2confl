@@ -251,6 +251,8 @@ Numa página com vídeo, cada trecho entre dois headings vira duas colunas (macr
 | `https://drive.google.com/file/d/<id>/...` | `https://drive.google.com/file/d/<id>/preview` |
 | `https://www.youtube.com/watch?v=<id>`, `https://youtu.be/<id>` | `https://www.youtube.com/embed/<id>` |
 
+Em página de pouco texto as colunas deixam o player pequeno e um vazio ao lado. Para essas, use `--video-layout stacked` (ou `video-layout: stacked` no `.md2confl.yml`): não há colunas, e cada player fica abaixo do texto, na posição em que o link está no Markdown, com até 800 px de largura. O padrão é `columns`.
+
 Link no meio de uma frase, em item de lista ou em tabela não é convertido.
 
 Requisitos:
@@ -273,3 +275,4 @@ O título da página sai do primeiro `# H1` do Markdown, e o Confluence já o mo
 | `--user-agent` | `string` | Custom User-Agent header para requisições HTTP |
 | `--strip-title` | `bool` | Tira do corpo o primeiro H1 quando ele repete o título da página. Ver [Título sem repetição](#título-sem-repetição). |
 | `--embed-video` | `bool` | Parágrafo com só um link do Google Drive ou do YouTube vira player (macro `html`). Ver [Vídeos embutidos](#vídeos-embutidos). |
+| `--video-layout` | `string` | Com `--embed-video`: `columns` (padrão, texto à esquerda e player à direita) ou `stacked` (player abaixo do texto). |

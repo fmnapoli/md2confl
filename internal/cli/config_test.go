@@ -6,6 +6,7 @@ package cli
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -355,5 +356,26 @@ func TestApplyConfig_StripTitle(t *testing.T) {
 	app.applyConfig(map[string]bool{})
 	if got := app.storageOptions("Título").OmitHeading; got != "" {
 		t.Errorf("sem strip-title nada sai, veio %q", got)
+	}
+}
+
+func TestApplyConfig_VideoLayout(t *testing.T) {
+	t.Parallel()
+
+	app := &appEnv{config: &Config{VideoLayout: "stacked"}}
+	app.applyConfig(map[string]bool{})
+	if app.videoLayout != "stacked" || app.storageOptions("t").VideoLayout != "stacked" {
+		t.Error("video-layout: stacked no config deveria chegar às opções do Storage Format")
+	}
+
+	app = &appEnv{config: &Config{VideoLayout: "stacked"}, videoLayout: "columns"}
+	app.applyConfig(map[string]bool{"video-layout": true})
+	if app.videoLayout != "columns" {
+		t.Error("--video-layout explícito deveria vencer o config")
+	}
+
+	app = &appEnv{input: "x.md", videoLayout: "below"}
+	if err := app.validateFlags(); err == nil || !strings.Contains(err.Error(), "video-layout") {
+		t.Errorf("valor inválido deveria ser recusado, veio %v", err)
 	}
 }

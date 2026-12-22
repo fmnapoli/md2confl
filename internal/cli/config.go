@@ -28,6 +28,7 @@ type Config struct {
 	Server      *bool       `yaml:"server"`
 	Approve     *bool       `yaml:"approve"`
 	EmbedVideo  *bool       `yaml:"embed-video"`
+	VideoLayout string      `yaml:"video-layout"`
 	StripTitle  *bool       `yaml:"strip-title"`
 	Documents   []DocConfig `yaml:"documents"`
 }
@@ -137,6 +138,9 @@ func (app *appEnv) applyConfig(explicitFlags map[string]bool) {
 	}
 	if !explicitFlags["embed-video"] && cfg.EmbedVideo != nil {
 		app.embedVideo = *cfg.EmbedVideo
+	}
+	if !explicitFlags["video-layout"] && cfg.VideoLayout != "" {
+		app.videoLayout = cfg.VideoLayout
 	}
 	if !explicitFlags["strip-title"] && cfg.StripTitle != nil {
 		app.stripTitle = *cfg.StripTitle
