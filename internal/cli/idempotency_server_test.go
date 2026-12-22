@@ -562,3 +562,21 @@ func TestServerPublish_UnresolvableSingleDocumentWarns(t *testing.T) {
 		t.Errorf("the warning must name the links; stderr:\n%s", stderr.String())
 	}
 }
+
+// TestServerDryRun_PublishesNothing é a regressão de um defeito medido em
+// 22/12/2026: com server: true e documentos no config, `--dry-run` publicava
+// todas as páginas. O runFile desviava para o runFileServer antes de olhar o
+// dry-run, e o convertDirTree (o caminho de dry-run das pastas) chama o runFile.
+func TestServerDryRun_PublishesNothing(t *testing.T) {
+	dir := t.TempDir()
+	ts, fake := newFakeConfluenceServer(t)
+	cfgPath := setupConsumerRepo(t, dir, ts.URL, consumerDocs())
+
+	var stdout, stderr strings.Builder
+	if code := Run([]string{"--config", cfgPath, "--dry-run"}, "test", &stdout, &stderr); code != 0 {
+		t.Fatalf("expected exit code 0, got %d; stderr: %s", code, stderr.String())
+	}
+	if got := fake.pageVersions(); len(got) != 0 {
+		t.Errorf("dry-run publicou %d página(s): %v", len(got), sortedTitles(got))
+	}
+}
