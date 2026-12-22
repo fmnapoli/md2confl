@@ -367,8 +367,10 @@ func (app *appEnv) runFile(path string) error {
 		return fmt.Errorf("reading %q: %w", path, err)
 	}
 
-	// Server/DC mode: usa Storage Format (XHTML) em vez de ADF
-	if app.serverMode && app.publish {
+	// Server/DC mode: usa Storage Format (XHTML) em vez de ADF. O dry-run não
+	// entra aqui: o runFileServer grava no Confluence. Ele segue pelo caminho
+	// comum abaixo e termina no handleDryRun.
+	if app.serverMode && app.publish && !app.dryRun {
 		return app.runFileServer(path, source)
 	}
 
